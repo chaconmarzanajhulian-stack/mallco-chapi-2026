@@ -56,7 +56,7 @@ footer{margin-top:30px;text-align:center;color:var(--mu);font-size:.8rem}
 <script>
 const CATS={m:'Masculino',f:'Femenino',n:'Niños'};
 const mk=(i,c)=>({obj:'',extra:'',ins:i,c1:c,teams:[],matches:[],pay:{},fines:{}});
-let S={ph:null,vis:{inicio:1,equipos:1,calendario:1,tabla:1,enf:1},c:{m:mk(400,200),f:mk(350,100),n:mk(300,150)}};
+let S={ph:null,vis:{gen:1,inicio:1,equipos:1,calendario:1,tabla:1,enf:1},c:{m:mk(400,200),f:mk(350,100),n:mk(300,150)}};
 let org=false,cat=null,tab='inicio',selT=null,enfT=null,db=null,msg='',askpw=false;
 const A=document.getElementById('app');
 const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -72,7 +72,7 @@ const val=id=>document.getElementById(id).value;
 
 let PW='',saving=0;
 async function api(p,o){const r=await fetch('/api/'+p,o);if(!r.ok)throw new Error(r.status);return r.json()}
-function merge(o){S=Object.assign(S,o);for(const k in CATS)S.c[k]=Object.assign(mk(0,0),S.c[k])}
+function merge(o){S=Object.assign(S,o);if(S.vis.gen===undefined)S.vis.gen=1;for(const k in CATS)S.c[k]=Object.assign(mk(0,0),S.c[k])}
 function save(){
   try{localStorage.setItem('mcp26',JSON.stringify(S))}catch(e){}
   render();
@@ -91,11 +91,13 @@ async function init(){
 }
 
 /* ---------- vistas ---------- */
-function render(){A.innerHTML=cat?catView():home()}
+let genHome=false,gcat='all',gshow='next';
+function render(){A.innerHTML=genHome?homeGen():cat?catView():home()}
 function home(){
   return `<div class=hero><img class=logo src="logo.jpg" alt="Logo del club organizador"><h1>Campeonato de Básquetbol</h1><div class=sub>Intercalles Mallco Chapi 2026</div><div class=line></div></div>
   <p class=mu style="text-align:center">Selecciona una categoría</p>
   <div class=cats>${Object.keys(CATS).map(k=>`<button class=cat onclick="goCat('${k}')"><span class=ic>${{m:'♂',f:'♀',n:'★'}[k]}</span><span>Categoría<b>${CATS[k]}</b></span><span class=ar>›</span></button>`).join('')}</div>
+  ${S.vis.gen||org?`<button class="btn g" style="width:100%;margin-bottom:4px" onclick="genHome=true;render()">📅 Calendario general</button>`:''}
   <div class=card>${org?`<b>Modo organizador activo</b> <button class="btn g" onclick="org=false;PW='';render()">Salir</button>`:
   askpw?`<div class=row><input id=pw type=password placeholder="Contraseña"><button class=btn onclick="login()">Entrar</button><button class="btn g" onclick="askpw=false;msg='';render()">Cancelar</button></div>`:
   `<button class="btn g" onclick="askpw=true;render()">🔒 Modo organizador</button>`}
@@ -107,14 +109,14 @@ async function login(){
   catch(e){msg='Contraseña incorrecta o sin conexión.'}
   render();
 }
-function goCat(k){cat=k;selM=null;tab='inicio';selT=null;enfT=null;msg='';render()}
+function goCat(k){plan=null;cat=k;selM=null;tab='inicio';selT=null;enfT=null;msg='';render()}
 function tabsList(){
-  const t=[['inicio','Inicio'],['equipos','Equipos'],['calendario','Calendario'],['tabla','Posiciones'],['enf','Enfrentamientos']].filter(x=>org||S.vis[x[0]]);
+  const t=[['gen','Calendario general'],['inicio','Inicio'],['equipos','Equipos'],['calendario','Calendario'],['tabla','Posiciones'],['enf','Enfrentamientos']].filter(x=>org||S.vis[x[0]]);
   if(org)t.push(['fin','Finanzas'],['cfg','Ajustes']);return t;
 }
 function catView(){
   const t=tabsList();if(!t.find(x=>x[0]==tab))tab=t[0]?.[0];
-  const body={inicio,equipos,calendario,tabla,enf,fin,cfg}[tab];
+  const body={gen:calGen,inicio,equipos,calendario,tabla,enf,fin,cfg}[tab];
   return `<a class=back onclick="cat=null;render()">← Inicio</a>
   <div class=top><img src="logo.jpg" alt=""><div><h2>Campeonato de Básquetbol</h2><div class=mu>Categoría ${CATS[cat]} · Mallco Chapi 2026</div></div></div>
   <div class=tabs>${t.map(x=>`<button class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';selT=null;selM=null;render()">${x[1]}</button>`).join('')}</div>
@@ -171,12 +173,42 @@ function delTeam(id){const c=C();c.teams=c.teams.filter(t=>t.id!=id);c.matches=c
 
 /* calendario */
 const done=m=>m.wo||(m.sa!=null&&m.sb!=null);
+const WD=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const dl=d=>d?WD[new Date(d+'T12:00').getDay()]+' '+fd(d).slice(0,5):'Sin fecha';
+const stBadge=m=>done(m)?'<span class="b ok">Finalizado</span>':m.game&&m.game.ev&&m.game.ev.length?'<span class="b no">En juego</span>':'<span class="b" style="background:var(--card2);color:var(--gold2)">Programado</span>';
+const ord=(a,b)=>((a.date||'9')+(a.time||'99')).localeCompare((b.date||'9')+(b.time||'99'));
+const CC={m:'#1e3a5f',f:'#5f1e4a',n:'#1e5f3a'};
+function homeGen(){return `<a class=back onclick="genHome=false;msg='';render()">← Inicio</a><div class=top><img src="logo.jpg" alt=""><div><h2>Calendario general</h2><div class=mu>Todas las categorías · Mallco Chapi 2026</div></div></div>${msg?`<p class=mu>${msg}</p>`:''}${calGen()}`}
+function genList(){
+  const all=[];for(const k in CATS)S.c[k].matches.forEach(m=>all.push({k,m}));
+  return all.filter(x=>(gcat=='all'||x.k==gcat)&&(gshow=='all'||!done(x.m))).sort((a,b)=>ord(a.m,b.m))}
+const tnk=(k,id)=>{const t=S.c[k].teams.find(x=>x.id==id);return t?E(t.name):'?'};
+function calGen(){
+  const L=genList();let h='',last;
+  L.forEach(({k,m})=>{if(m.date!==last){last=m.date;h+=`<h3>${dl(m.date)}</h3>`}
+    const res=m.wo?'<span class="b no">W.O.</span>':done(m)?`<b>${m.sa} - ${m.sb}</b>`:'<span class=mu>vs</span>';
+    h+=`<div class=m><span class=mu>${m.time?E(m.time)+' · ':''}${m.place?E(m.place)+' · ':''}${m.leg=='ida'?'Ida':'Vuelta'}</span> <span class=b style="background:${CC[k]};color:#fff">${CATS[k]}</span> ${stBadge(m)}<br>${tnk(k,m.a)} ${res} ${tnk(k,m.b)}</div>`});
+  const ch=(v,t,cur,set)=>`<button class="${cur==v?'on':''}" onclick="${set}='${v}';render()">${t}</button>`;
+  return `<div class=tabs>${ch('all','Todas',gcat,'gcat')}${Object.keys(CATS).map(k=>ch(k,CATS[k],gcat,'gcat')).join('')}</div>
+  <div class=tabs>${ch('next','Próximos',gshow,'gshow')}${ch('all','Todos y resultados',gshow,'gshow')}</div>
+  <div class=row><button class=btn onclick="compartirGen()">📤 Compartir</button></div>
+  <div class=card>${h||'<p class=mu>No hay partidos para mostrar.</p>'}</div>`}
+function compartirGen(){
+  let t='🏀 Campeonato de Básquetbol Intercalles Mallco Chapi 2026\nCalendario general\n',last;
+  genList().forEach(({k,m})=>{if(m.date!==last){last=m.date;t+=`\n📅 ${dl(m.date)}\n`}t+=`${m.time||'--:--'}  [${CATS[k]}] ${(S.c[k].teams.find(x=>x.id==m.a)||{}).name} vs ${(S.c[k].teams.find(x=>x.id==m.b)||{}).name}${m.place?' ('+m.place+')':''}\n`});
+  if(navigator.share)navigator.share({text:t}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{msg='✔ Calendario copiado. Pégalo en WhatsApp.';render()})}
+function compartir(){
+  const c=C(),ms=c.matches.filter(m=>!done(m)).sort(ord);let t=`🏀 Campeonato de Básquetbol Intercalles Mallco Chapi 2026\nCategoría ${CATS[cat]} · Próximos partidos\n`,last;
+  ms.forEach(m=>{if(m.date!==last){last=m.date;t+=`\n📅 ${dl(m.date)}\n`}t+=`${m.time||'--:--'}  ${(T(m.a)||{}).name} vs ${(T(m.b)||{}).name}${m.place?' ('+m.place+')':''} · ${m.leg}\n`});
+  if(navigator.share)navigator.share({text:t}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{msg='✔ Programación copiada. Pégala en WhatsApp.';render()});}
 function mRow(m){
   const lk=m.game&&m.game.locked,cb=lk?`<button class="btn g" onclick="selM='${m.id}';render()">Ver convocatoria</button>`:'';
   const res=m.wo?`<span class="b no">W.O. ${tn(m.wo)}</span>`:done(m)?`<b>${m.sa} - ${m.sb}</b>`:'<span class=mu>vs</span>';
-  if(!org)return `<div class=m><span class=mu>${fd(m.date)}</span><br>${tn(m.a)} ${res} ${tn(m.b)}<div class=row>${cb}</div></div>`;
+  if(!org)return `<div class=m><span class=mu>${fd(m.date)}${m.time?' · '+E(m.time):''}${m.place?' · '+E(m.place):''}</span> ${stBadge(m)}<br>${tn(m.a)} ${res} ${tn(m.b)}<div class=row>${cb}</div></div>`;
   const o=t=>`<option value="${t.id}">${E(t.name)}</option>`;
-  return `<div class=m><div class=row><input type=date value="${m.date||''}" onchange="mu('${m.id}','date',this.value)"><b>${tn(m.a)}</b>
+  return `<div class=m><div class=row><input type=date value="${m.date||''}" onchange="mu('${m.id}','date',this.value)"><input type=time value="${m.time||''}" onchange="mu('${m.id}','time',this.value)"><input class=sm placeholder="Cancha" value="${E(m.place||'')}" onchange="mu('${m.id}','place',this.value)"><b>${tn(m.a)}</b>
   <input class=sc type=number min=0 value="${m.sa??''}" onchange="mu('${m.id}','sa',this.value===''?null:+this.value)"> - <input class=sc type=number min=0 value="${m.sb??''}" onchange="mu('${m.id}','sb',this.value===''?null:+this.value)"><b>${tn(m.b)}</b></div>
   <div class=row><button class="btn ${lk?'g':''}" onclick="selM='${m.id}';render()">${lk?'✔ Convocatoria':'Convocatoria'}</button><select onchange="mu('${m.id}','wo',this.value||null)"><option value="">Sin W.O.</option><option value="${m.a}" ${m.wo==m.a?'selected':''}>W.O. ${tn(m.a)}</option><option value="${m.b}" ${m.wo==m.b?'selected':''}>W.O. ${tn(m.b)}</option></select>
   <button class="btn r" onclick="C().matches=C().matches.filter(x=>x.id!='${m.id}');save()">Eliminar</button></div></div>`;
@@ -331,22 +363,80 @@ function convoc(m){
   const of=Object.keys(OF).map(k=>ro?`<div class=row><span class=mu>${OF[k]}:</span> ${E(g.of[k])||'—'}</div>`:`<div class=row><input placeholder="${OF[k]}" value="${E(g.of[k])}" onchange="gf('${m.id}','of.${k}',this.value)"></div>`).join('');
   return `<a class=back onclick="selM=null;render()">← Calendario</a>
   <div class=card><h3>${tn(m.a)} vs ${tn(m.b)}</h3><p class=mu>${m.leg=='ida'?'Ida':'Vuelta'} · ${fd(m.date)} ${g.locked?'<span class="b ok">Convocatoria cerrada</span>':'<span class="b no">En preparación</span>'}</p>
-  ${ro?`<p><b>Lugar:</b> ${E(g.place)||'—'} · <b>Hora:</b> ${E(g.time)||'—'}</p>`:`<div class=row><input placeholder="Lugar / cancha" value="${E(g.place)}" onchange="gf('${m.id}','place',this.value)"><input type=time value="${E(g.time)}" onchange="gf('${m.id}','time',this.value)"></div>`}
+  ${ro?`<p><b>Lugar:</b> ${E(m.place||g.place)||'—'} · <b>Hora:</b> ${E(m.time||g.time)||'—'}</p>`:`<div class=row><input placeholder="Lugar / cancha" value="${E(m.place||g.place)}" onchange="mu('${m.id}','place',this.value)"><input type=time value="${E(m.time||g.time)}" onchange="mu('${m.id}','time',this.value)"></div>`}
   <h3>Árbitros y mesa de control</h3>${of}</div>
   ${teamPanel(m,'a')}${teamPanel(m,'b')}
   ${org?`<div class=card>${g.locked?`<button class=btn onclick="mesaId='${m.id}';render()">▶ Mesa de control</button> <button class="btn g" onclick="lock('${m.id}',false)">Reabrir convocatoria</button>`:`<button class=btn onclick="lock('${m.id}',true)">Cerrar convocatoria</button><p class=mu>Se revisa: mínimo 5 y máximo 12 jugadores, número de camiseta sin repetir, 5 titulares y un capitán.</p>`}</div>`:''}`}
-function mu(id,k,v){C().matches.find(m=>m.id==id)[k]=v;save()}
+function mu(id,k,v){
+  const m=C().matches.find(x=>x.id==id);m[k]=v;
+  if(k=='date'||k=='time'||k=='place'){
+    const c=C().matches.filter(x=>x.id!=m.id&&m.date&&m.time&&x.date==m.date&&x.time==m.time&&(x.a==m.a||x.a==m.b||x.b==m.a||x.b==m.b||(m.place&&x.place==m.place)));
+    msg=c.length?'⚠ Choque de horario con: '+c.map(x=>tn(x.a)+' vs '+tn(x.b)).join(', ')+' (mismo equipo o misma cancha).':''}
+  save()}
 function calendario(){
   if(selM&&G(selM))return selM==mesaId&&GM(G(selM)).locked?mesa(G(selM)):convoc(G(selM));
   const c=C(),o=c.teams.map(t=>`<option value="${t.id}">${E(t.name)}</option>`).join('');
-  const sec=l=>{const ms=c.matches.filter(m=>m.leg==l).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
-    return `<div class=card><h3>${l=='ida'?'Partidos de ida':'Partidos de vuelta'}</h3>${ms.map(mRow).join('')||'<p class=mu>Sin partidos.</p>'}</div>`};
-  return sec('ida')+sec('vuelta')+(org?`<div class=card><h3>Agregar partido</h3><div class=row>
+  const sec=l=>{const ms=c.matches.filter(m=>m.leg==l).sort(ord),ds=[...new Set(ms.filter(m=>m.date).map(m=>m.date))].sort();let hh='',ls;ms.forEach(m=>{if(m.date!==ls){ls=m.date;const pl=new Set(c.matches.filter(x=>x.date==m.date).flatMap(x=>[x.a,x.b])),rs=m.date?c.teams.filter(t=>!pl.has(t.id)):[];hh+=`<h3>${m.date?'Fecha '+(ds.indexOf(m.date)+1)+' · '+dl(m.date):'Sin fecha'}</h3>${rs.length?`<p class=mu>Descansan: ${rs.map(t=>E(t.name)).join(', ')}</p>`:''}`}hh+=mRow(m)});
+    return `<div class=card><h3>${l=='ida'?'Partidos de ida':'Partidos de vuelta'}</h3>${hh||'<p class=mu>Sin partidos.</p>'}</div>`};
+  return `<div class=row><button class=btn onclick="compartir()">📤 Compartir programación</button>${org?'<button class=btn onclick="planNext()">🗓 Programar siguiente fecha (automático)</button>':''}</div>${planCard()}`+sec('ida')+sec('vuelta')+(org?`<div class=card><h3>Agregar partido</h3><div class=row>
   <select id=ml><option value=ida>Ida</option><option value=vuelta>Vuelta</option></select><input id=md type=date>
   <select id=ma>${o}</select> vs <select id=mb>${o}</select><button class=btn onclick="addM()">Agregar</button></div>
   <div class=row><button class="btn g" onclick="gen()">Generar partidos restantes (ida y vuelta)</button></div></div>`:'');
 }
-function addM(){const a=val('ma'),b=val('mb');if(!a||!b||a==b)return;C().matches.push({id:uid(),leg:val('ml'),date:val('md'),a,b,sa:null,sb:null,wo:null});save()}
+function addM(){
+  const a=val('ma'),b=val('mb');let leg=val('ml');if(!a||!b||a==b)return;
+  const c=C(),same=(m,x,y)=>(m.a==x&&m.b==y)||(m.a==y&&m.b==x),ex=c.matches.find(m=>m.leg==leg&&same(m,a,b));
+  let A=a,B=b;
+  if(ex){const o=leg=='ida'?'vuelta':'ida';
+    if(c.matches.some(m=>m.leg==o&&same(m,a,b))){alert('Ya están programados la ida y la vuelta de '+T(a).name+' vs '+T(b).name+'.');return}
+    if(!confirm('⚠ Ya se programó el partido de '+leg+' de '+T(a).name+' vs '+T(b).name+(ex.date?' ('+fd(ex.date)+')':'')+'.\n\n¿Quieres programar el partido de '+o+'?'))return;
+    leg=o;A=ex.b;B=ex.a}
+  c.matches.push({id:uid(),leg,date:val('md'),a:A,b:B,sa:null,sb:null,wo:null});
+  if(!ex&&leg=='ida'&&confirm('✔ Partido de ida programado: '+T(a).name+' vs '+T(b).name+'.\n\n¿Quieres programar también el partido de vuelta?')){
+    c.matches.push({id:uid(),leg:'vuelta',date:'',a:B,b:A,sa:null,sb:null,wo:null});msg='Vuelta creada sin fecha: asígnale fecha cuando la programes.'}
+  save()}
+let plan=null;
+const ldate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function nextSun(){
+  const ds=C().matches.map(m=>m.date).filter(Boolean).sort();
+  const b=ds.length?new Date(ds[ds.length-1]+'T12:00'):new Date(Date.now()-864e5);b.setHours(12);
+  do{b.setDate(b.getDate()+1)}while(b.getDay()!=0);return ldate(b)}
+function planNext(){
+  const c=C(),ids=c.teams.map(t=>t.id);
+  if(ids.length<2){msg='⚠ Agrega al menos 2 equipos.';return render()}
+  const key=(a,b)=>a<b?a+'|'+b:b+'|'+a,have={ida:new Set(),vuelta:new Set()},dless={ida:{},vuelta:{}},gm={},ori={};
+  ids.forEach(i=>gm[i]=0);
+  c.matches.forEach(m=>{if(m.leg=='ida')ori[key(m.a,m.b)]=[m.a,m.b];
+    if(m.date||done(m)){have[m.leg].add(key(m.a,m.b));if(gm[m.a]!=null)gm[m.a]++;if(gm[m.b]!=null)gm[m.b]++}else dless[m.leg][key(m.a,m.b)]=m});
+  const pool={ida:[],vuelta:[]};
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)for(const leg of['ida','vuelta']){
+    const a=ids[i],b=ids[j],k=key(a,b);if(have[leg].has(k))continue;
+    const ex=dless[leg][k]||null,o=ori[k]||[a,b];
+    pool[leg].push({leg,k,ex,a:ex?ex.a:(leg=='ida'?o[0]:o[1]),b:ex?ex.b:(leg=='ida'?o[1]:o[0])})}
+  if(!pool.ida.length&&!pool.vuelta.length){msg='✔ Ya están programados todos los partidos de ida y vuelta.';return render()}
+  const mx=Math.max(...Object.values(gm))+1;let best=null,bs=-1;
+  for(let t=0;t<300;t++){
+    const used=new Set(),sel=[];
+    for(const leg of['ida','vuelta'])pool[leg].slice().sort(()=>Math.random()-.5).forEach(x=>{if(!used.has(x.a)&&!used.has(x.b)){used.add(x.a);used.add(x.b);sel.push(x)}});
+    const sc=sel.length*1000+sel.filter(x=>x.leg=='ida').length*100+sel.reduce((n,x)=>n+(mx-gm[x.a])+(mx-gm[x.b]),0);
+    if(sc>bs){bs=sc;best=sel}}
+  plan={date:nextSun(),time:'',step:60,place:'',sel:best};msg='';render()}
+function planCard(){
+  if(!plan)return '';const c=C(),rest=c.teams.filter(t=>!plan.sel.some(x=>x.a==t.id||x.b==t.id));
+  return `<div class=card><h3>Programación automática · próxima fecha</h3>
+  <div class=row><input type=date value="${plan.date}" onchange="plan.date=this.value"><input type=time value="${plan.time}" onchange="plan.time=this.value"><span class=mu>cada</span><input type=number class=sc value="${plan.step}" onchange="plan.step=+this.value"><span class=mu>min</span><input class=sm placeholder="Cancha" value="${E(plan.place)}" onchange="plan.place=this.value"></div>
+  ${plan.sel.map(x=>`<div class=m>${tn(x.a)} vs ${tn(x.b)} <span class=b style="background:var(--card);color:var(--gold2)">${x.leg}</span>${x.ex?' <span class=mu>(ya estaba creado sin fecha)</span>':''}</div>`).join('')}
+  ${rest.length?`<p><span class="b no">Descansan</span> ${rest.map(t=>E(t.name)).join(', ')}</p>`:'<p class=mu>Todos los equipos juegan esta fecha.</p>'}
+  <div class=row><button class=btn onclick="okPlan()">Confirmar y programar</button><button class="btn g" onclick="planNext()">🔀 Otra combinación</button><button class="btn g" onclick="plan=null;render()">Cancelar</button></div>
+  <p class=mu>Cada equipo juega una sola vez. Después puedes editar o eliminar cualquier partido en el calendario.</p></div>`}
+function okPlan(){
+  if(!plan.date){msg='⚠ Elige la fecha.';return render()}
+  const t0=plan.time?(+plan.time.slice(0,2))*60+(+plan.time.slice(3,5)):null;
+  plan.sel.forEach((x,i)=>{
+    let tm='';if(t0!=null){const t=t0+i*(plan.step||60);tm=String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+    if(x.ex){x.ex.date=plan.date;x.ex.time=tm;if(plan.place)x.ex.place=plan.place}
+    else C().matches.push({id:uid(),leg:x.leg,date:plan.date,time:tm,place:plan.place,a:x.a,b:x.b,sa:null,sb:null,wo:null})});
+  plan=null;msg='✔ Fecha programada. Puedes editar cualquier partido.';save()}
 function gen(){
   const c=C(),ids=c.teams.map(t=>t.id);
   const has=(a,b,l)=>c.matches.some(m=>m.leg==l&&((m.a==a&&m.b==b)||(m.a==b&&m.b==a)));
@@ -419,7 +509,7 @@ function payFine(t,i){const f=C().fines[t][i];f.paid=true;f.date=today();save()}
 
 /* ajustes */
 function cfg(){
-  const n={inicio:'Inicio',equipos:'Equipos',calendario:'Calendario',tabla:'Posiciones',enf:'Enfrentamientos'};
+  const n={gen:'Calendario general',inicio:'Inicio',equipos:'Equipos',calendario:'Calendario',tabla:'Posiciones',enf:'Enfrentamientos'};
   return `<div class=card><h3>Qué ven los invitados</h3>${Object.keys(n).map(k=>`<div class=row><label><input type=checkbox ${S.vis[k]?'checked':''} onchange="S.vis['${k}']=this.checked?1:0;save()"> ${n[k]}</label></div>`).join('')}
   <p class=mu>Finanzas y Ajustes nunca se muestran a invitados.</p></div>
   <div class=card><h3>Respaldo</h3><div class=row><button class=btn onclick="backup()">Descargar respaldo</button><input type=file accept=".json" onchange="restore(this)"></div>
