@@ -55,7 +55,7 @@ footer{margin-top:30px;text-align:center;color:var(--mu);font-size:.8rem}
 </head></head><body><div id="app"></div><input id="fi" type="file" accept="image/*" hidden onchange="up(this)">
 <script>
 const CATS={m:'Masculino',f:'Femenino',n:'Niños'};
-const mk=(i,c)=>({obj:'',extra:'',ins:i,c1:c,teams:[],matches:[],pay:{},fines:{}});
+const mk=(i,c)=>({obj:'',extra:'',ins:i,c1:c,teams:[],matches:[],pay:{},fines:{},locks:{}});
 let S={ph:null,vis:{gen:1,inicio:1,equipos:1,calendario:1,tabla:1,enf:1},c:{m:mk(400,200),f:mk(350,100),n:mk(300,150)}};
 let org=false,cat=null,tab='inicio',selT=null,enfT=null,db=null,msg='',askpw=false;
 const A=document.getElementById('app');
@@ -109,7 +109,7 @@ async function login(){
   catch(e){msg='Contraseña incorrecta o sin conexión.'}
   render();
 }
-function goCat(k){plan=null;cat=k;selM=null;tab='inicio';selT=null;enfT=null;msg='';render()}
+function goCat(k){unl=null;plan=null;cat=k;selM=null;tab='inicio';selT=null;enfT=null;msg='';render()}
 function tabsList(){
   const t=[['gen','Calendario general'],['inicio','Inicio'],['equipos','Equipos'],['calendario','Calendario'],['tabla','Posiciones'],['enf','Enfrentamientos']].filter(x=>org||S.vis[x[0]]);
   if(org)t.push(['fin','Finanzas'],['cfg','Ajustes']);return t;
@@ -187,7 +187,7 @@ function calGen(){
   const L=genList();let h='',last;
   L.forEach(({k,m})=>{if(m.date!==last){last=m.date;h+=`<h3>${dl(m.date)}</h3>`}
     const res=m.wo?'<span class="b no">W.O.</span>':done(m)?`<b>${m.sa} - ${m.sb}</b>`:'<span class=mu>vs</span>';
-    h+=`<div class=m><span class=mu>${m.time?E(m.time)+' · ':''}${m.place?E(m.place)+' · ':''}${m.leg=='ida'?'Ida':'Vuelta'}</span> <span class=b style="background:${CC[k]};color:#fff">${CATS[k]}</span> ${stBadge(m)}<br>${tnk(k,m.a)} ${res} ${tnk(k,m.b)}</div>`});
+    h+=`<div class=m><span class=mu>${m.time?E(m.time)+' · ':''}${m.place?E(m.place)+' · ':''}${lgn(m)}</span> <span class=b style="background:${CC[k]};color:#fff">${CATS[k]}</span> ${stBadge(m)}<br>${tnk(k,m.a)} ${res} ${tnk(k,m.b)}</div>`});
   const ch=(v,t,cur,set)=>`<button class="${cur==v?'on':''}" onclick="${set}='${v}';render()">${t}</button>`;
   return `<div class=tabs>${ch('all','Todas',gcat,'gcat')}${Object.keys(CATS).map(k=>ch(k,CATS[k],gcat,'gcat')).join('')}</div>
   <div class=tabs>${ch('next','Próximos',gshow,'gshow')}${ch('all','Todos y resultados',gshow,'gshow')}</div>
@@ -206,7 +206,7 @@ function compartir(){
 function mRow(m){
   const lk=m.game&&m.game.locked,cb=lk?`<button class="btn g" onclick="selM='${m.id}';render()">Ver convocatoria</button>`:'';
   const res=m.wo?`<span class="b no">W.O. ${tn(m.wo)}</span>`:done(m)?`<b>${m.sa} - ${m.sb}</b>`:'<span class=mu>vs</span>';
-  if(!org)return `<div class=m><span class=mu>${fd(m.date)}${m.time?' · '+E(m.time):''}${m.place?' · '+E(m.place):''}</span> ${stBadge(m)}<br>${tn(m.a)} ${res} ${tn(m.b)}<div class=row>${cb}</div></div>`;
+  if(!org||isLk(m))return `<div class=m><span class=mu>${fd(m.date)}${m.time?' · '+E(m.time):''}${m.place?' · '+E(m.place):''}</span> ${stBadge(m)}<br>${tn(m.a)} ${res} ${tn(m.b)}<div class=row>${cb}</div></div>`;
   const o=t=>`<option value="${t.id}">${E(t.name)}</option>`;
   return `<div class=m><div class=row><input type=date value="${m.date||''}" onchange="mu('${m.id}','date',this.value)"><input type=time value="${m.time||''}" onchange="mu('${m.id}','time',this.value)"><input class=sm placeholder="Cancha" value="${E(m.place||'')}" onchange="mu('${m.id}','place',this.value)"><b>${tn(m.a)}</b>
   <input class=sc type=number min=0 value="${m.sa??''}" onchange="mu('${m.id}','sa',this.value===''?null:+this.value)"> - <input class=sc type=number min=0 value="${m.sb??''}" onchange="mu('${m.id}','sb',this.value===''?null:+this.value)"><b>${tn(m.b)}</b></div>
@@ -230,7 +230,7 @@ function der(m){
     else if(e.t=='sub'){r.pl[e.o].on=0;r.pl[e.i].on=1;r.pl[e.i].ent=1}});
   for(const s of['a','b']){const r=R[s];Object.values(r.pl).forEach(p=>{p.out=p.d>0||p.f+p.t+p.u>=5||p.t+p.u>=2});r.cdq=r.c.C>=2||r.c.C+r.c.B>=3}
   return R}
-function ev(id,e){const g=LG(G(id));msg='';pend=null;g.ev.push(Object.assign({q:g.q,c:Math.ceil(g.clk)},e));save()}
+function ev(id,e){if(LKM(G(id)))return;const g=LG(G(id));msg='';pend=null;g.ev.push(Object.assign({q:g.q,c:Math.ceil(g.clk)},e));save()}
 const pts=(id,s,p,v)=>ev(id,{t:'pts',s,p,v}),sub=(id,s,o,i)=>ev(id,{t:'sub',s,o,i});
 function foul(id,s,p,k){ftp={s:s=='a'?'b':'a',n:null,p:null,i:0,src:k,by:s};mtab='c';ev(id,{t:'foul',s,p,k})}
 function ftShot(id,ok){const f=ftp,e={t:'ft',s:f.s,p:f.p,ok:ok?1:0,i:f.i+1,of:f.n};f.i++;if(f.i>=f.n)ftp=null;ev(id,e)}
@@ -240,29 +240,29 @@ function ftPanel(m){
   if(f.n===null)return `<div class=card><b>Tiros libres para ${tn(m[f.s])}</b><div class=row>${[1,2,3].map(k=>`<button class=btn onclick="ftp.n=${k};render()">${k} tiro${k>1?'s':''}</button>`).join('')}<button class="btn g" onclick="ftp=null;render()">Sin tiros</button></div><p class=mu>${hint}</p></div>`;
   if(!f.p)return `<div class=card><b>¿Quién tira?</b><div class=row>${Object.keys(g.t[f.s].p).filter(i=>R[f.s].pl[i].on).map(i=>`<button class=btn onclick="ftp.p='${i}';render()">${pn(m,f.s,i)}</button>`).join('')}<button class="btn g" onclick="ftp=null;render()">Cancelar</button></div></div>`;
   return `<div class=card><b>${pn(m,f.s,f.p)} · tiro libre ${f.i+1} de ${f.n}</b><div class=row><button class=btn onclick="ftShot('${id}',1)">✔ Convertido</button><button class="btn r" onclick="ftShot('${id}',0)">✘ Fallado</button><button class="btn g" onclick="ftp=null;render()">Cancelar</button></div></div>`}
-function tout(id,s){const m=G(id),g=LG(m),r=der(m)[s];
+function tout(id,s){if(LKM(G(id)))return;const m=G(id),g=LG(m),r=der(m)[s];
   if((r.to[hk(g.q)]||0)>=toLim(g.q)){msg='⚠ Sin tiempos muertos disponibles en este período.';return render()}
   if(g.q==4&&g.clk<=120&&g.ev.filter(e=>e.t=='to'&&e.s==s&&e.q==4&&e.c<=120).length>=2){msg='⚠ Máximo 2 tiempos muertos en los últimos 2 minutos.';return render()}
   stopC(g,1);ev(id,{t:'to',s})}
-function undo(id){if(confirm('¿Deshacer la última jugada?')){LG(G(id)).ev.pop();ftp=null;save()}}
+function undo(id){if(LKM(G(id)))return;if(confirm('¿Deshacer la última jugada?')){LG(G(id)).ev.pop();ftp=null;save()}}
 function stopC(g,q){g.run=false;clearInterval(tm);if(!q)save()}
-function clk(id){const g=LG(G(id));if(g.done)return;if(g.run)return stopC(g);if(g.clk<=0)return;g.run=true;t0=Date.now();clearInterval(tm);tm=setInterval(()=>tick(g),200);render()}
+function clk(id){if(LKM(G(id)))return;const g=LG(G(id));if(g.done)return;if(g.run)return stopC(g);if(g.clk<=0)return;g.run=true;t0=Date.now();clearInterval(tm);tm=setInterval(()=>tick(g),200);render()}
 function tick(g){const n=Date.now(),d=(n-t0)/1000;t0=n;g.clk=Math.max(0,g.clk-d);
   const a=document.getElementById('ck');if(a)a.textContent=fm(g.clk);
   if(g.clk<=0){stopC(g,1);try{navigator.vibrate(600)}catch(e){}msg='⏱ Fin del período.';save()}}
 function rs(id,v){const g=LG(G(id));g.sc=v==14&&g.sc>=14?g.sc:v;render()}
-function adj(id){const g=LG(G(id)),v=prompt('Tiempo restante (min:seg)',fm(g.clk));if(!v)return;const[a,b]=v.split(':'),x=(+a)*60+(+b||0);if(isNaN(x)||x<0||x>600)return;g.clk=x;save()}
-function arrow(id,v){LG(G(id)).arrow=v;save()}
-function nq(id){const m=G(id),g=LG(m),R=der(m);stopC(g,1);
+function adj(id){if(LKM(G(id)))return;const g=LG(G(id)),v=prompt('Tiempo restante (min:seg)',fm(g.clk));if(!v)return;const[a,b]=v.split(':'),x=(+a)*60+(+b||0);if(isNaN(x)||x<0||x>600)return;g.clk=x;save()}
+function arrow(id,v){if(LKM(G(id)))return;LG(G(id)).arrow=v;save()}
+function nq(id){if(LKM(G(id)))return;const m=G(id),g=LG(m),R=der(m);stopC(g,1);
   if(g.q>=4&&R.a.pts!=R.b.pts){msg='El partido ya se puede finalizar (no hay empate).';return render()}
   if(g.clk>0&&!confirm('Quedan '+fm(g.clk)+' en el reloj. ¿Terminar el período?'))return;
   g.q++;g.clk=g.q<=4?600:300;g.sc=24;save()}
-function fin_(id){const m=G(id),g=LG(m),R=der(m);
+function fin_(id){if(LKM(G(id)))return;const m=G(id),g=LG(m),R=der(m);
   if(R.a.pts==R.b.pts){msg='⚠ Hay empate: se juega tiempo extra.';return render()}
   if(!confirm('¿Finalizar el partido '+R.a.pts+' - '+R.b.pts+'?'))return;
   stopC(g,1);m.sa=R.a.pts;m.sb=R.b.pts;m.wo=null;g.done=true;
   for(const s of['a','b'])Object.keys(R[s].pl).forEach(i=>{if(R[s].pl[i].ent){const p=T(m[s]).players.find(x=>x.id==i);if(p&&!p.hab){p.hab=true;p.hm=m.id}}});save()}
-function reab(id){if(!confirm('¿Reabrir el partido? El resultado se borra de la tabla hasta finalizar de nuevo.'))return;const m=G(id);LG(m).done=false;m.sa=null;m.sb=null;save()}
+function reab(id){if(LKM(G(id)))return;if(!confirm('¿Reabrir el partido? El resultado se borra de la tabla hasta finalizar de nuevo.'))return;const m=G(id);LG(m).done=false;m.sa=null;m.sb=null;save()}
 function evTxt(m,e){const t=tn(m[e.s]),w=e.t=='pts'?`+${e.v} ${pn(m,e.s,e.p)}${e.ft?' (tiro libre)':''}`:e.t=='ft'?`Tiro libre ${e.i}/${e.of} ${e.ok?'convertido':'fallado'} · ${pn(m,e.s,e.p)}`:e.t=='foul'?`Falta ${e.k} ${e.p?pn(m,e.s,e.p):'(entrenador)'}`:e.t=='to'?'Tiempo muerto':`Cambio: sale ${pn(m,e.s,e.o)}, entra ${pn(m,e.s,e.i)}`;return `${QL(e.q)} ${fm(e.c)} · ${t} · ${w}`}
 let mtab='c',ftp=null;
 const ZON=(x,y)=>{const bx=x<140?15.75:264.25,dy=y-75;return Math.hypot(x-bx,dy)>67.5||Math.abs(dy)>66?3:2};
@@ -293,7 +293,7 @@ function otros(m,R,g){
     return `<div class=card><h3>${E(tm_.name)}</h3><div class=row><span class=mu>T. muertos disponibles: ${left}</span>${L?'':`<button class="btn g" onclick="tout('${id}','${s}')">Tiempo muerto</button>`}</div>
     <div class=row><span class=mu>Entrenador C${r.c.C} B${r.c.B}${r.cdq?' · DESCALIFICADO':''}</span>${L?'':`<button class="btn g" onclick="foul('${id}','${s}','','C')">Técnica C</button><button class="btn g" onclick="foul('${id}','${s}','','B')">Técnica B</button>`}</div>
     <div class=row><span class=mu>Banca:</span>${Object.keys(g.t[s].p).filter(i=>!r.pl[i].on).map(i=>`<span class="b ${r.pl[i].out?'no':'ok'}">${pn(m,s,i)}${r.pl[i].out?' (fuera)':''}</span>`).join('')||'—'}</div>
-    ${L||m.leg=='vuelta'?'':`<div class=row><input id="nn-${s}" placeholder="Jugador nuevo"><input id="nu-${s}" type=number min=0 max=99 class=sc placeholder="N.º"><button class="btn g" onclick="newP('${id}','${s}')">+ Agregar al equipo</button></div>`}</div>`}).join('')
+    ${L||m.leg!='ida'?'':`<div class=row><input id="nn-${s}" placeholder="Jugador nuevo"><input id="nu-${s}" type=number min=0 max=99 class=sc placeholder="N.º"><button class="btn g" onclick="newP('${id}','${s}')">+ Agregar al equipo</button></div>`}</div>`}).join('')
   +`<div class=card><div class=row><span class=mu>Posesión (flecha):</span><button class="btn ${g.arrow=='a'?'':'g'}" onclick="arrow('${id}','a')">${tn(m.a)}</button><button class="btn ${g.arrow=='b'?'':'g'}" onclick="arrow('${id}','b')">${tn(m.b)}</button></div>
   <div class=row><button class="btn g" onclick="adj('${id}')">Ajustar reloj</button><button class="btn g" onclick="nq('${id}')">Terminar período</button>${L?`<button class="btn g" onclick="reab('${id}')">Reabrir partido</button>`:''}</div></div>`}
 function mesa(m){
@@ -315,14 +315,14 @@ let selM=null;
 const G=id=>C().matches.find(m=>m.id==id);
 const GM=m=>m.game||(m.game={place:'',time:'',of:{r1:'',r2:'',r3:'',co:'',an:'',aa:'',cr:'',o24:''},t:{a:{p:{},cap:'',dt:'',at:''},b:{p:{},cap:'',dt:'',at:''}},locked:false});
 const OF={r1:'Árbitro principal',r2:'Árbitro 1',r3:'Árbitro 2',co:'Comisario',an:'Anotador',aa:'Asistente de anotador',cr:'Cronometrista',o24:'Operador de 24 s'};
-function cv(id,s,p){msg='';const t=GM(G(id)).t[s];if(t.p[p]){delete t.p[p];if(t.cap==p)t.cap=''}else{if(Object.keys(t.p).length>=12){msg='⚠ Máximo 12 jugadores por equipo.';return render()}t.p[p]={n:'',st:0}}save()}
-function cf(id,s,p,k,v){msg='';const t=GM(G(id)).t[s];
+function cv(id,s,p){if(LKM(G(id)))return;msg='';const t=GM(G(id)).t[s];if(t.p[p]){delete t.p[p];if(t.cap==p)t.cap=''}else{if(Object.keys(t.p).length>=12){msg='⚠ Máximo 12 jugadores por equipo.';return render()}t.p[p]={n:'',st:0}}save()}
+function cf(id,s,p,k,v){if(LKM(G(id)))return;msg='';const t=GM(G(id)).t[s];
   if(k=='cap')t.cap=p;
   else if(k=='st'){if(v&&Object.values(t.p).filter(x=>x.st).length>=5){msg='⚠ Solo puede haber 5 titulares.';return render()}t.p[p].st=v?1:0}
   else t.p[p].n=v===''?'':Math.max(0,Math.min(99,Math.round(+v)));
   save()}
-function gf(id,k,v){const g=GM(G(id));if(k.includes('.')){const[a,b]=k.split('.');g[a][b]=v}else g[k]=v;save()}
-function tf(id,s,k,v){GM(G(id)).t[s][k]=v;save()}
+function gf(id,k,v){if(LKM(G(id)))return;const g=GM(G(id));if(k.includes('.')){const[a,b]=k.split('.');g[a][b]=v}else g[k]=v;save()}
+function tf(id,s,k,v){if(LKM(G(id)))return;GM(G(id)).t[s][k]=v;save()}
 function chk(m){
   const g=GM(m),e=[];
   for(const s of['a','b']){
@@ -334,32 +334,32 @@ function chk(m){
     if(!t.cap||!t.p[t.cap])e.push(nm+': falta elegir capitán');
   }
   return e}
-function newP(id,s){
+function newP(id,s){if(LKM(G(id)))return;
   const m=G(id),t=GM(m).t[s],tm=T(m[s]),nm=val('nn-'+s).trim(),nu=val('nu-'+s);
   if(!nm)return;
-  if(m.leg=='vuelta'){msg='⚠ En la vuelta no se pueden agregar jugadores nuevos.';return render()}
+  if(m.leg!='ida'){msg='⚠ En la vuelta no se pueden agregar jugadores nuevos.';return render()}
   if(Object.keys(t.p).length>=12){msg='⚠ Máximo 12 jugadores por equipo.';return render()}
   if(tm.players.some(p=>p.n.trim().toLowerCase()==nm.toLowerCase())){msg='⚠ Ese jugador ya está en la lista del equipo.';return render()}
   const p={id:uid(),n:nm,hab:false};tm.players.push(p);
   t.p[p.id]={n:nu===''?'':Math.max(0,Math.min(99,Math.round(+nu))),st:0};msg='';save()}
-function lock(id,v){
+function lock(id,v){if(LKM(G(id)))return;
   if(!v&&G(id).game.ev&&G(id).game.ev.length){alert('El partido ya tiene jugadas registradas.');return}
   const m=G(id);
   if(v){const e=chk(m);if(e.length){alert('Falta completar:\n\n• '+e.join('\n• '));return}}
   if(v)for(const s of['a','b']){const t=GM(m).t[s];Object.keys(t.p).filter(i=>t.p[i].st).forEach(i=>{const p=T(m[s]).players.find(x=>x.id==i);if(p&&!p.hab){p.hab=true;p.hm=m.id}})}
   GM(m).locked=v;save()}
 function teamPanel(m,s){
-  const g=GM(m),t=g.t[s],tm=T(m[s]),ro=!org||g.locked,n=Object.keys(t.p).length,st=Object.values(t.p).filter(x=>x.st).length;
+  const g=GM(m),t=g.t[s],tm=T(m[s]),ro=!org||g.locked||isLk(m),n=Object.keys(t.p).length,st=Object.values(t.p).filter(x=>x.st).length;
   const pl=ro?tm.players.filter(p=>t.p[p.id]).sort((a,b)=>t.p[a.id].n-t.p[b.id].n):tm.players;
   const rows=pl.map(p=>{const x=t.p[p.id];
     if(ro)return `<div class=li style="cursor:default"><span class=row style="margin:0">${av(p.foto,36,'👤')}<b>#${x.n}</b> ${E(p.n)} ${t.cap==p.id?'<span class="b ok">Capitán</span>':''}</span>${x.st?'<span class="b ok">Titular</span>':'<span class=mu>Banca</span>'}</div>`;
-    return `<div class=m><div class=row><label><input type=checkbox ${x?'checked':''} ${m.leg=='vuelta'&&!p.hab&&!x?'disabled':''} onchange="cv('${m.id}','${s}','${p.id}')"> ${av(p.foto,32,'👤')} ${E(p.n)}</label>${p.hab?'':`<span class="b no">${m.leg=='vuelta'?'No habilitado: no puede jugar la vuelta':'Aún sin pisar cancha'}</span>`}</div>
+    return `<div class=m><div class=row><label><input type=checkbox ${x?'checked':''} ${m.leg!='ida'&&!p.hab&&!x?'disabled':''} onchange="cv('${m.id}','${s}','${p.id}')"> ${av(p.foto,32,'👤')} ${E(p.n)}</label>${p.hab?'':`<span class="b no">${m.leg!='ida'?'No habilitado: no puede jugar la vuelta':'Aún sin pisar cancha'}</span>`}</div>
     ${x?`<div class=row>N.º <input class=sc type=number min=0 max=99 value="${x.n}" onchange="cf('${m.id}','${s}','${p.id}','n',this.value)"><label><input type=checkbox ${x.st?'checked':''} onchange="cf('${m.id}','${s}','${p.id}','st',this.checked)"> Titular</label><label><input type=radio name="cap${s}" ${t.cap==p.id?'checked':''} onchange="cf('${m.id}','${s}','${p.id}','cap')"> Capitán</label></div>`:''}</div>`}).join('');
   return `<div class=card><h3>${E(tm.name)}</h3><p class=mu>Convocados ${n}/12 · Titulares ${st}/5</p>${rows||'<p class=mu>Sin jugadores.</p>'}
-  ${ro?'':m.leg=='vuelta'?'<p class=mu>En la vuelta no se pueden agregar jugadores nuevos.</p>':`<h3>Jugador nuevo (llegó y no está en la lista)</h3><div class=row><input id="nn-${s}" placeholder="Nombre del jugador"><input id="nu-${s}" type=number min=0 max=99 class=sc placeholder="N.º"><button class=btn onclick="newP('${m.id}','${s}')">Agregar al equipo y al partido</button></div>`}
+  ${ro?'':m.leg!='ida'?'<p class=mu>En la vuelta no se pueden agregar jugadores nuevos.</p>':`<h3>Jugador nuevo (llegó y no está en la lista)</h3><div class=row><input id="nn-${s}" placeholder="Nombre del jugador"><input id="nu-${s}" type=number min=0 max=99 class=sc placeholder="N.º"><button class=btn onclick="newP('${m.id}','${s}')">Agregar al equipo y al partido</button></div>`}
   ${ro?`<p><b>Entrenador:</b> ${E(t.dt)||'—'} · <b>Asistente:</b> ${E(t.at)||'—'}</p>`:`<div class=row><input placeholder="Entrenador" value="${E(t.dt)}" onchange="tf('${m.id}','${s}','dt',this.value)"><input placeholder="Asistente" value="${E(t.at)}" onchange="tf('${m.id}','${s}','at',this.value)"></div>`}</div>`}
 function convoc(m){
-  const g=GM(m),ro=!org||g.locked;
+  const g=GM(m),ro=!org||g.locked||isLk(m);
   const of=Object.keys(OF).map(k=>ro?`<div class=row><span class=mu>${OF[k]}:</span> ${E(g.of[k])||'—'}</div>`:`<div class=row><input placeholder="${OF[k]}" value="${E(g.of[k])}" onchange="gf('${m.id}','of.${k}',this.value)"></div>`).join('');
   return `<a class=back onclick="selM=null;render()">← Calendario</a>
   <div class=card><h3>${tn(m.a)} vs ${tn(m.b)}</h3><p class=mu>${m.leg=='ida'?'Ida':'Vuelta'} · ${fd(m.date)} ${g.locked?'<span class="b ok">Convocatoria cerrada</span>':'<span class="b no">En preparación</span>'}</p>
@@ -368,7 +368,7 @@ function convoc(m){
   ${teamPanel(m,'a')}${teamPanel(m,'b')}
   ${org?`<div class=card>${g.locked?`<button class=btn onclick="mesaId='${m.id}';render()">▶ Mesa de control</button> <button class="btn g" onclick="lock('${m.id}',false)">Reabrir convocatoria</button>`:`<button class=btn onclick="lock('${m.id}',true)">Cerrar convocatoria</button><p class=mu>Se revisa: mínimo 5 y máximo 12 jugadores, número de camiseta sin repetir, 5 titulares y un capitán.</p>`}</div>`:''}`}
 function mu(id,k,v){
-  const m=C().matches.find(x=>x.id==id);m[k]=v;
+  const m=C().matches.find(x=>x.id==id);if(LKM(m))return;m[k]=v;
   if(k=='date'||k=='time'||k=='place'){
     const c=C().matches.filter(x=>x.id!=m.id&&m.date&&m.time&&x.date==m.date&&x.time==m.time&&(x.a==m.a||x.a==m.b||x.b==m.a||x.b==m.b||(m.place&&x.place==m.place)));
     msg=c.length?'⚠ Choque de horario con: '+c.map(x=>tn(x.a)+' vs '+tn(x.b)).join(', ')+' (mismo equipo o misma cancha).':''}
@@ -376,15 +376,15 @@ function mu(id,k,v){
 function calendario(){
   if(selM&&G(selM))return selM==mesaId&&GM(G(selM)).locked?mesa(G(selM)):convoc(G(selM));
   const c=C(),o=c.teams.map(t=>`<option value="${t.id}">${E(t.name)}</option>`).join('');
-  const sec=l=>{const ms=c.matches.filter(m=>m.leg==l).sort(ord),ds=[...new Set(ms.filter(m=>m.date).map(m=>m.date))].sort();let hh='',ls;ms.forEach(m=>{if(m.date!==ls){ls=m.date;const pl=new Set(c.matches.filter(x=>x.date==m.date).flatMap(x=>[x.a,x.b])),rs=m.date?c.teams.filter(t=>!pl.has(t.id)):[];hh+=`<h3>${m.date?'Fecha '+(ds.indexOf(m.date)+1)+' · '+dl(m.date):'Sin fecha'}</h3>${rs.length?`<p class=mu>Descansan: ${rs.map(t=>E(t.name)).join(', ')}</p>`:''}`}hh+=mRow(m)});
+  const sec=l=>{const ms=c.matches.filter(m=>m.leg==l).sort(ord),ds=[...new Set(ms.filter(m=>m.date).map(m=>m.date))].sort();let hh='',ls;ms.forEach(m=>{if(m.date!==ls){ls=m.date;const pl=new Set(c.matches.filter(x=>x.date==m.date).flatMap(x=>[x.a,x.b])),rs=m.date?c.teams.filter(t=>!pl.has(t.id)):[];hh+=`<h3>${m.date?'Fecha '+(ds.indexOf(m.date)+1)+' · '+dl(m.date)+((c.locks||{})[m.date]?' 🔒':''):'Sin fecha'}</h3>${lkBtn(m.date)}${rs.length?`<p class=mu>Descansan: ${rs.map(t=>E(t.name)).join(', ')}</p>`:''}`}hh+=mRow(m)});
     return `<div class=card><h3>${l=='ida'?'Partidos de ida':'Partidos de vuelta'}</h3>${hh||'<p class=mu>Sin partidos.</p>'}</div>`};
-  return `<div class=row><button class=btn onclick="compartir()">📤 Compartir programación</button>${org?'<button class=btn onclick="planNext()">🗓 Programar siguiente fecha (automático)</button>':''}</div>${planCard()}`+sec('ida')+sec('vuelta')+(org?`<div class=card><h3>Agregar partido</h3><div class=row>
+  return `<div class=row><button class=btn onclick="compartir()">📤 Compartir programación</button>${org?'<button class=btn onclick="planNext()">🗓 Programar siguiente fecha (automático)</button>':''}</div>${unlCard()}${planCard()}`+sec('ida')+sec('vuelta')+fase()+(org?`<div class=card><h3>Agregar partido</h3><div class=row>
   <select id=ml><option value=ida>Ida</option><option value=vuelta>Vuelta</option></select><input id=md type=date>
   <select id=ma>${o}</select> vs <select id=mb>${o}</select><button class=btn onclick="addM()">Agregar</button></div>
   <div class=row><button class="btn g" onclick="gen()">Generar partidos restantes (ida y vuelta)</button></div></div>`:'');
 }
 function addM(){
-  const a=val('ma'),b=val('mb');let leg=val('ml');if(!a||!b||a==b)return;
+  const a=val('ma'),b=val('mb');let leg=val('ml');if(!a||!b||a==b)return;if(val('md')&&(C().locks||{})[val('md')]){alert('Esa fecha está cerrada. Desbloquéala para agregar partidos.');return}
   const c=C(),same=(m,x,y)=>(m.a==x&&m.b==y)||(m.a==y&&m.b==x),ex=c.matches.find(m=>m.leg==leg&&same(m,a,b));
   let A=a,B=b;
   if(ex){const o=leg=='ida'?'vuelta':'ida';
@@ -395,7 +395,37 @@ function addM(){
   if(!ex&&leg=='ida'&&confirm('✔ Partido de ida programado: '+T(a).name+' vs '+T(b).name+'.\n\n¿Quieres programar también el partido de vuelta?')){
     c.matches.push({id:uid(),leg:'vuelta',date:'',a:B,b:A,sa:null,sb:null,wo:null});msg='Vuelta creada sin fecha: asígnale fecha cuando la programes.'}
   save()}
-let plan=null;
+let plan=null,unl=null;
+const isLk=m=>!!(m&&m.date&&(C().locks||{})[m.date]);
+const LKM=m=>{if(isLk(m)){msg='🔒 Fecha cerrada. Desbloquéala con la contraseña para editar.';render();return true}return false};
+function lockD(d){if(!confirm('¿Cerrar la fecha '+dl(d)+'? Nadie podrá editar sus partidos sin la contraseña de organizador.'))return;const c=C();c.locks=c.locks||{};c.locks[d]=true;save()}
+function unlCard(){return unl?`<div class=card><h3>Desbloquear ${dl(unl)}</h3><p class=mu>Escribe la contraseña de organizador para editar esta fecha.</p><div class=row><input id=upw type=password placeholder="Contraseña"><button class=btn onclick="doUnl()">Desbloquear</button><button class="btn g" onclick="unl=null;render()">Cancelar</button></div></div>`:''}
+async function doUnl(){try{await api('login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:val('upw')})});delete C().locks[unl];unl=null;msg='🔓 Fecha desbloqueada. Vuelve a cerrarla al terminar.';save()}catch(e){msg='⚠ Contraseña incorrecta o sin conexión.';render()}}
+function lkBtn(d){
+  if(!d)return '';const c=C(),all=c.matches.filter(x=>x.date==d);
+  if((c.locks||{})[d])return org?`<div class=row><span class="b ok">Fecha cerrada</span><button class="btn g" onclick="unl='${d}';render()">🔓 Desbloquear</button></div>`:'<div class=row><span class="b ok">Fecha cerrada</span></div>';
+  return org&&all.length&&all.every(done)?`<div class=row><button class=btn onclick="lockD('${d}')">🔒 Cerrar fecha</button></div>`:''}
+const PHN={sf1:'Semifinal 1',sf2:'Semifinal 2','3p':'Tercer puesto',fin:'Final'};
+const lgn=m=>m.leg=='final'?(PHN[m.ph]||'Fase final'):m.leg=='ida'?'Ida':'Vuelta';
+const win=m=>m.wo?(m.wo==m.a?m.b:m.a):m.sa>m.sb?m.a:m.b,los=m=>win(m)==m.a?m.b:m.a;
+function fase(){
+  const c=C(),fm=c.matches.filter(m=>m.leg=='final'),g=ph=>fm.find(m=>m.ph==ph);
+  if(!fm.length&&!org)return '';
+  const h=['sf1','sf2','3p','fin'].map(ph=>g(ph)?`<h3>${PHN[ph]}</h3>${mRow(g(ph))}`:'').join('');
+  let b='';
+  if(org){if(!fm.length)b='<button class=btn onclick="genSemis()">Generar semifinales (4 primeros de la tabla)</button>';
+    else if(!g('fin')&&g('sf1')&&g('sf2')&&done(g('sf1'))&&done(g('sf2')))b='<button class=btn onclick="genFinal()">Generar final y tercer puesto</button>'}
+  return `<div class=card><h2 style="text-align:left">Fase final</h2>${h||'<p class=mu>Aún sin fase final. Semifinales: 1.º vs 4.º y 2.º vs 3.º según la tabla oficial.</p>'}<div class=row>${b}</div></div>`}
+const nmM=(ph,a,b)=>({id:uid(),leg:'final',ph,date:'',a,b,sa:null,sb:null,wo:null});
+function genSemis(){
+  const c=C(),t=calc('');
+  if(t.length<4){msg='⚠ Se necesitan al menos 4 equipos.';return render()}
+  if(c.matches.some(m=>m.leg!='final'&&!done(m))&&!confirm('Aún hay partidos de la fase regular sin resultado. ¿Generar las semifinales con la tabla actual?'))return;
+  c.matches.push(nmM('sf1',t[0].id,t[3].id),nmM('sf2',t[1].id,t[2].id));msg='Semifinales creadas (1.º vs 4.º y 2.º vs 3.º). Ponles fecha y hora.';save()}
+function genFinal(){
+  const c=C(),a=c.matches.find(m=>m.ph=='sf1'),b=c.matches.find(m=>m.ph=='sf2');
+  c.matches.push(nmM('fin',win(a),win(b)),nmM('3p',los(a),los(b)));msg='Final y tercer puesto creados. Ponles fecha y hora.';save()}
+
 const ldate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function nextSun(){
   const ds=C().matches.map(m=>m.date).filter(Boolean).sort();
@@ -406,7 +436,7 @@ function planNext(){
   if(ids.length<2){msg='⚠ Agrega al menos 2 equipos.';return render()}
   const key=(a,b)=>a<b?a+'|'+b:b+'|'+a,have={ida:new Set(),vuelta:new Set()},dless={ida:{},vuelta:{}},gm={},ori={};
   ids.forEach(i=>gm[i]=0);
-  c.matches.forEach(m=>{if(m.leg=='ida')ori[key(m.a,m.b)]=[m.a,m.b];
+  c.matches.forEach(m=>{if(m.leg=='final')return;if(m.leg=='ida')ori[key(m.a,m.b)]=[m.a,m.b];
     if(m.date||done(m)){have[m.leg].add(key(m.a,m.b));if(gm[m.a]!=null)gm[m.a]++;if(gm[m.b]!=null)gm[m.b]++}else dless[m.leg][key(m.a,m.b)]=m});
   const pool={ida:[],vuelta:[]};
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)for(const leg of['ida','vuelta']){
@@ -448,9 +478,9 @@ function gen(){
 
 /* posiciones */
 function calc(leg){
-  const R={};C().teams.forEach(t=>R[t.id]={n:t.name,pj:0,pg:0,pp:0,wo:0,pf:0,pc:0,pts:0});
+  const R={};C().teams.forEach(t=>R[t.id]={id:t.id,n:t.name,pj:0,pg:0,pp:0,wo:0,pf:0,pc:0,pts:0});
   C().matches.forEach(m=>{
-    if((leg&&m.leg!=leg)||!done(m)||!R[m.a]||!R[m.b])return;
+    if(m.leg=='final'||(leg&&m.leg!=leg)||!done(m)||!R[m.a]||!R[m.b])return;
     const A=R[m.a],B=R[m.b];let W,L;
     if(m.wo){L=m.wo==m.a?A:B;W=L==A?B:A;L.wo++}
     else{if(m.sa==m.sb)return;W=m.sa>m.sb?A:B;L=W==A?B:A;A.pf+=m.sa;A.pc+=m.sb;B.pf+=m.sb;B.pc+=m.sa;L.pts+=1}
@@ -476,8 +506,8 @@ function enf(){
     let pf=0,pc=0,g=0,p=0;
     const ls=c.matches.filter(m=>done(m)&&((m.a==enfT&&m.b==r.id)||(m.b==enfT&&m.a==r.id))).map(m=>{
       const me=m.a==enfT;
-      if(m.wo){const w=m.wo!=enfT;w?g++:p++;return `${m.leg}: W.O. ${w?'(ganó)':'(perdió)'}`}
-      const x=me?m.sa:m.sb,y=me?m.sb:m.sa;pf+=x;pc+=y;x>y?g++:p++;return `${m.leg}: ${x}-${y}`});
+      if(m.wo){const w=m.wo!=enfT;w?g++:p++;return `${lgn(m)}: W.O. ${w?'(ganó)':'(perdió)'}`}
+      const x=me?m.sa:m.sb,y=me?m.sb:m.sa;pf+=x;pc+=y;x>y?g++:p++;return `${lgn(m)}: ${x}-${y}`});
     return `<tr><td>${E(r.name)}</td><td style="text-align:left">${ls.join(' · ')||'—'}</td><td>${g}-${p}</td><td>${pf}</td><td>${pc}</td><td>${pf-pc}</td></tr>`;
   }).join('');
   return `<div class=card><div class=row><b>Equipo:</b><select onchange="enfT=this.value;render()">${c.teams.map(t=>`<option value="${t.id}" ${t.id==enfT?'selected':''}>${E(t.name)}</option>`).join('')}</select></div>
