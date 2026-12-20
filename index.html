@@ -50,9 +50,9 @@ a.back{display:inline-block;cursor:pointer;color:var(--gold);padding:6px 0}
 .jy i,.d{display:inline-block;width:8px;height:8px;border-radius:50%;background:#444;margin:0 1px}.jy i.on{background:var(--no)}.d.on{background:var(--gold2)}
 .tm{text-align:center}.tm .n{font-size:2.2rem;font-weight:800;color:var(--gold2)}.ct{width:100%;height:auto;border-radius:10px;touch-action:manipulation}
 @media(max-width:600px){.mc{grid-template-columns:58px 1fr 58px}.jy b{font-size:1.1rem}.jy small{display:none}}
-.pl{position:relative;width:7.75in;height:10.33in;margin:10px auto;background:#fff;color:#000;box-shadow:0 0 0 1px var(--bd);break-inside:avoid}
-.pl .bg{position:absolute;left:0;top:0;width:100%;height:100%}.pl .lg{position:absolute;left:84.5%;top:.3%;width:10.3%}
-.pl .t{position:absolute;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111;height:1.66%}
+.pl{position:relative;width:7.6in;height:10.38in;margin:10px auto;background:#fff;color:#000;box-shadow:0 0 0 1px var(--bd);break-inside:avoid}
+.pl .bg{position:absolute;left:0;top:0;width:100%;height:100%}.pl .lg{position:absolute;left:82.4%;top:-1.2%;width:10.67%}
+.pl .t{position:absolute;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111;height:1.51%}
 .pl+.pl{break-before:page}
 @media print{@page{size:letter;margin:.25in}body{background:#fff!important}#app{padding:0!important;max-width:none!important}.noprint{display:none!important}.pl{margin:0 auto!important;box-shadow:none!important}}
 footer{margin-top:30px;text-align:center;color:var(--mu);font-size:.8rem}
@@ -473,23 +473,23 @@ function okPlan(){
     else C().matches.push({id:uid(),leg:x.leg,date:plan.date,time:tm,place:plan.place,a:x.a,b:x.b,sa:null,sb:null,wo:null})});
   plan=null;msg='✔ Fecha programada. Puedes editar cualquier partido.';save()}
 let plHab=true;
-const PLX=(l,cy,w,t,f,b)=>`<div class=t style="left:${l/10.86}%;top:${(cy-12)/14.48}%;width:${w/10.86}%;font-size:${f}pt;${b?'font-weight:700':''}">${E(t)}</div>`;
-const RA=[386,412,437,463,489,515,540,565,591,617],RB=[851,876,900,924,949,974,999,1024,1049,1074,1097];
+const PLX=(l,cy,w,t,f,b)=>`<div class=t style="left:${l/18.38}%;top:${(cy-19)/25.1}%;width:${w/18.38}%;font-size:${f}pt;${b?'font-weight:700':''}">${E(t)}</div>`;
+const RA=[612, 648, 684, 722, 761, 800, 836, 874, 912, 948, 986, 1024],RB=[1408, 1444, 1480, 1518, 1557, 1596, 1632, 1670, 1708, 1744, 1782, 1820];
 function plNames(m,s){const g=GM(m),tm=T(m[s]),ids=Object.keys(g.t[s].p),base=ids.length?ids.map(i=>tm.players.find(x=>x.id==i)).filter(Boolean):tm.players;return plHab?base.filter(p=>p.hab):base}
 function plPage(m){
   const g=GM(m);let h=`<div class=pl><img class=bg src="planilla.jpg" alt=""><img class=lg src="logo.jpg" alt="">`;
-  h+=PLX(126,106,390,T(m.a).name,11,1)+PLX(634,106,384,T(m.b).name,11,1)+PLX(174,160,86,CATS[cat],7.5)+PLX(339,160,88,m.date?fd(m.date):'',8)+PLX(493,160,66,m.time||'',8)+PLX(298,184,262,m.place||g.place||'',8);
-  h+=PLX(147,219,372,T(m.a).name,10.5,1)+PLX(147,696,372,T(m.b).name,10.5,1);
-  h+=`<div class=t style="left:${105/10.86}%;top:${684/14.48}%;width:${30/10.86}%;height:1.9%;padding-left:.05in;background:#fff;font-size:10.5pt;font-weight:700">B.</div>`;
-  plNames(m,'a').slice(0,RA.length).forEach((p,i)=>h+=PLX(92,RA[i],262,p.n,9));
-  plNames(m,'b').slice(0,RB.length).forEach((p,i)=>h+=PLX(92,RB[i],262,p.n,9));
+  h+=PLX(257,151,632,T(m.a).name,11,1)+PLX(1069,151,632,T(m.b).name,11,1)+PLX(320,244,158,CATS[cat],7.5)+PLX(601,244,142,m.date?fd(m.date):'',8)+PLX(834,244,111,m.time||'',8)+PLX(537,281,403,m.place||g.place||'',8);
+  h+=PLX(253,340,622,T(m.a).name,10.5,1)+PLX(253,1135,622,T(m.b).name,10.5,1);
+  h+=`<div class=t style="left:${210/18.38}%;top:${1124/25.1}%;width:${41/18.38}%;height:1.9%;padding-left:.035in;background:#fff;font-size:10.5pt;font-weight:700">B</div>`;
+  plNames(m,'a').slice(0,12).forEach((p,i)=>h+=PLX(188,RA[i],440,p.n,9));
+  plNames(m,'b').slice(0,12).forEach((p,i)=>h+=PLX(188,RB[i],440,p.n,9));
   return h+'</div>'}
 function plView(){
   const ms=plIds.map(G).filter(Boolean),big=ms.some(m=>plNames(m,'a').length>RA.length||plNames(m,'b').length>RB.length),vac=ms.some(m=>['a','b'].some(s=>!plNames(m,s).length));
   return `<div class=noprint><a class=back onclick="plIds=null;render()">← Calendario</a><div class=card><div class=row><button class=btn onclick="window.print()">🖨 Imprimir / Guardar PDF</button><label><input type=checkbox ${plHab?'checked':''} onchange="plHab=this.checked;render()"> Solo jugadores habilitados</label></div>
   <p class=mu>${ms.length} planilla${ms.length>1?'s':''}. En el cuadro de impresión elige tamaño <b>Carta</b>, escala 100 % y desactiva "Encabezados y pies de página".</p>
   ${vac?'<p class=mu>⚠ Algún equipo no tiene jugadores habilitados todavía, así que su lista sale vacía. Habilítalos en Equipos o desmarca "Solo jugadores habilitados".</p>':''}
-  ${big?'<p class=mu>⚠ Algún equipo tiene más jugadores de los que caben en la planilla (10 filas el equipo de arriba, 11 el de abajo). Solo salen los primeros.</p>':''}</div></div>${ms.map(plPage).join('')}`}
+  ${big?'<p class=mu>⚠ Algún equipo tiene más de 12 jugadores habilitados: solo salen los 12 primeros.</p>':''}</div></div>${ms.map(plPage).join('')}`}
 function plFecha(d){plIds=C().matches.filter(x=>x.date==d).sort(ord).map(x=>x.id);render()}
 function gen(){
   const c=C(),ids=c.teams.map(t=>t.id);
