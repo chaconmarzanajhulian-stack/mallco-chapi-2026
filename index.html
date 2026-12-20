@@ -50,6 +50,11 @@ a.back{display:inline-block;cursor:pointer;color:var(--gold);padding:6px 0}
 .jy i,.d{display:inline-block;width:8px;height:8px;border-radius:50%;background:#444;margin:0 1px}.jy i.on{background:var(--no)}.d.on{background:var(--gold2)}
 .tm{text-align:center}.tm .n{font-size:2.2rem;font-weight:800;color:var(--gold2)}.ct{width:100%;height:auto;border-radius:10px;touch-action:manipulation}
 @media(max-width:600px){.mc{grid-template-columns:58px 1fr 58px}.jy b{font-size:1.1rem}.jy small{display:none}}
+.pl{position:relative;width:7.75in;height:10.5in;margin:10px auto;background:#fff;color:#000;box-shadow:0 0 0 1px var(--bd);break-inside:avoid}
+.pl .bg{position:absolute;left:0;top:0;width:100%;height:100%}.pl .lg{position:absolute;left:84%;top:0;width:10.8%}
+.pl .t{position:absolute;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111;height:1.5%}
+.pl+.pl{break-before:page}
+@media print{@page{size:letter;margin:.25in}body{background:#fff!important}#app{padding:0!important;max-width:none!important}.noprint{display:none!important}.pl{margin:0 auto!important;box-shadow:none!important}}
 footer{margin-top:30px;text-align:center;color:var(--mu);font-size:.8rem}
 </style>
 </head></head><body><div id="app"></div><input id="fi" type="file" accept="image/*" hidden onchange="up(this)">
@@ -91,8 +96,8 @@ async function init(){
 }
 
 /* ---------- vistas ---------- */
-let genHome=false,gcat='all',gshow='next';
-function render(){A.innerHTML=genHome?homeGen():cat?catView():home()}
+let plIds=null,genHome=false,gcat='all',gshow='next';
+function render(){A.innerHTML=plIds?plView():genHome?homeGen():cat?catView():home()}
 function home(){
   return `<div class=hero><img class=logo src="logo.jpg" alt="Logo del club organizador"><h1>Campeonato de Básquetbol</h1><div class=sub>Intercalles Mallco Chapi 2026</div><div class=line></div></div>
   <p class=mu style="text-align:center">Selecciona una categoría</p>
@@ -109,7 +114,7 @@ async function login(){
   catch(e){msg='Contraseña incorrecta o sin conexión.'}
   render();
 }
-function goCat(k){unl=null;plan=null;cat=k;selM=null;tab='inicio';selT=null;enfT=null;msg='';render()}
+function goCat(k){plIds=null;unl=null;plan=null;cat=k;selM=null;tab='inicio';selT=null;enfT=null;msg='';render()}
 function tabsList(){
   const t=[['gen','Calendario general'],['inicio','Inicio'],['equipos','Equipos'],['calendario','Calendario'],['tabla','Posiciones'],['enf','Enfrentamientos']].filter(x=>org||S.vis[x[0]]);
   if(org)t.push(['fin','Finanzas'],['cfg','Ajustes']);return t;
@@ -210,7 +215,7 @@ function mRow(m){
   const o=t=>`<option value="${t.id}">${E(t.name)}</option>`;
   return `<div class=m><div class=row><input type=date value="${m.date||''}" onchange="mu('${m.id}','date',this.value)"><input type=time value="${m.time||''}" onchange="mu('${m.id}','time',this.value)"><input class=sm placeholder="Cancha" value="${E(m.place||'')}" onchange="mu('${m.id}','place',this.value)"><b>${tn(m.a)}</b>
   <input class=sc type=number min=0 value="${m.sa??''}" onchange="mu('${m.id}','sa',this.value===''?null:+this.value)"> - <input class=sc type=number min=0 value="${m.sb??''}" onchange="mu('${m.id}','sb',this.value===''?null:+this.value)"><b>${tn(m.b)}</b></div>
-  <div class=row><button class="btn ${lk?'g':''}" onclick="selM='${m.id}';render()">${lk?'✔ Convocatoria':'Convocatoria'}</button><select onchange="mu('${m.id}','wo',this.value||null)"><option value="">Sin W.O.</option><option value="${m.a}" ${m.wo==m.a?'selected':''}>W.O. ${tn(m.a)}</option><option value="${m.b}" ${m.wo==m.b?'selected':''}>W.O. ${tn(m.b)}</option></select>
+  <div class=row><button class="btn ${lk?'g':''}" onclick="selM='${m.id}';render()">${lk?'✔ Convocatoria':'Convocatoria'}</button><button class="btn g" onclick="plIds=['${m.id}'];render()">🖨 Planilla</button><select onchange="mu('${m.id}','wo',this.value||null)"><option value="">Sin W.O.</option><option value="${m.a}" ${m.wo==m.a?'selected':''}>W.O. ${tn(m.a)}</option><option value="${m.b}" ${m.wo==m.b?'selected':''}>W.O. ${tn(m.b)}</option></select>
   <button class="btn r" onclick="C().matches=C().matches.filter(x=>x.id!='${m.id}');save()">Eliminar</button></div></div>`;
 }
 /* ===== MESA DE CONTROL ===== */
@@ -376,7 +381,7 @@ function mu(id,k,v){
 function calendario(){
   if(selM&&G(selM))return selM==mesaId&&GM(G(selM)).locked?mesa(G(selM)):convoc(G(selM));
   const c=C(),o=c.teams.map(t=>`<option value="${t.id}">${E(t.name)}</option>`).join('');
-  const sec=l=>{const ms=c.matches.filter(m=>m.leg==l).sort(ord),ds=[...new Set(ms.filter(m=>m.date).map(m=>m.date))].sort();let hh='',ls;ms.forEach(m=>{if(m.date!==ls){ls=m.date;const pl=new Set(c.matches.filter(x=>x.date==m.date).flatMap(x=>[x.a,x.b])),rs=m.date?c.teams.filter(t=>!pl.has(t.id)):[];hh+=`<h3>${m.date?'Fecha '+(ds.indexOf(m.date)+1)+' · '+dl(m.date)+((c.locks||{})[m.date]?' 🔒':''):'Sin fecha'}</h3>${lkBtn(m.date)}${rs.length?`<p class=mu>Descansan: ${rs.map(t=>E(t.name)).join(', ')}</p>`:''}`}hh+=mRow(m)});
+  const sec=l=>{const ms=c.matches.filter(m=>m.leg==l).sort(ord),ds=[...new Set(ms.filter(m=>m.date).map(m=>m.date))].sort();let hh='',ls;ms.forEach(m=>{if(m.date!==ls){ls=m.date;const pl=new Set(c.matches.filter(x=>x.date==m.date).flatMap(x=>[x.a,x.b])),rs=m.date?c.teams.filter(t=>!pl.has(t.id)):[];hh+=`<h3>${m.date?'Fecha '+(ds.indexOf(m.date)+1)+' · '+dl(m.date)+((c.locks||{})[m.date]?' 🔒':''):'Sin fecha'}</h3>${lkBtn(m.date)}${org&&m.date?`<div class=row><button class="btn g" onclick="plFecha('${m.date}')">🖨 Planillas de la fecha</button></div>`:''}${rs.length?`<p class=mu>Descansan: ${rs.map(t=>E(t.name)).join(', ')}</p>`:''}`}hh+=mRow(m)});
     return `<div class=card><h3>${l=='ida'?'Partidos de ida':'Partidos de vuelta'}</h3>${hh||'<p class=mu>Sin partidos.</p>'}</div>`};
   return `<div class=row><button class=btn onclick="compartir()">📤 Compartir programación</button>${org?'<button class=btn onclick="planNext()">🗓 Programar siguiente fecha (automático)</button>':''}</div>${unlCard()}${planCard()}`+sec('ida')+sec('vuelta')+fase()+(org?`<div class=card><h3>Agregar partido</h3><div class=row>
   <select id=ml><option value=ida>Ida</option><option value=vuelta>Vuelta</option></select><input id=md type=date>
@@ -467,6 +472,22 @@ function okPlan(){
     if(x.ex){x.ex.date=plan.date;x.ex.time=tm;if(plan.place)x.ex.place=plan.place}
     else C().matches.push({id:uid(),leg:x.leg,date:plan.date,time:tm,place:plan.place,a:x.a,b:x.b,sa:null,sb:null,wo:null})});
   plan=null;msg='✔ Fecha programada. Puedes editar cualquier partido.';save()}
+const PLX=(l,cy,w,t,f,b)=>`<div class=t style="left:${l/9.3}%;top:${(cy-9)/12.9}%;width:${w/9.3}%;font-size:${f}pt;${b?'font-weight:700':''}">${E(t)}</div>`;
+function plNames(m,s){const g=GM(m),tm=T(m[s]),ids=Object.keys(g.t[s].p);return ids.length?ids.map(i=>tm.players.find(x=>x.id==i)).filter(Boolean):tm.players}
+function plPage(m){
+  const g=GM(m);let h=`<div class=pl><img class=bg src="planilla.jpg" alt=""><img class=lg src="logo.jpg" alt="">`;
+  h+=PLX(130,96,320,T(m.a).name,11,1)+PLX(541,96,320,T(m.b).name,11,1)+PLX(162,140,80,CATS[cat],7.5)+PLX(304,140,72,m.date?fd(m.date):'',8)+PLX(422,140,56,m.time||'',8)+PLX(272,162,204,m.place||g.place||'',8);
+  h+=PLX(128,192,315,T(m.a).name,10,1)+PLX(128,594,315,T(m.b).name,10,1);
+  h+=`<div class=t style="left:${107/9.3}%;top:${587/12.9}%;width:${19/9.3}%;height:1.8%;background:#fff;justify-content:center;font-size:12pt;font-weight:700">B</div>`;
+  plNames(m,'a').slice(0,12).forEach((p,i)=>h+=PLX(98,328+i*19,218,p.n,9));
+  plNames(m,'b').slice(0,12).forEach((p,i)=>h+=PLX(98,731+i*19,218,p.n,9));
+  return h+'</div>'}
+function plView(){
+  const ms=plIds.map(G).filter(Boolean),big=ms.some(m=>['a','b'].some(s=>plNames(m,s).length>12));
+  return `<div class=noprint><a class=back onclick="plIds=null;render()">← Calendario</a><div class=card><div class=row><button class=btn onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>
+  <p class=mu>${ms.length} planilla${ms.length>1?'s':''}. En el cuadro de impresión elige tamaño <b>Carta</b>, escala 100 % y desactiva "Encabezados y pies de página".</p>
+  ${big?'<p class=mu>⚠ Algún equipo tiene más de 12 jugadores sin convocatoria: solo salen los 12 primeros. Cierra la convocatoria para elegir quiénes juegan.</p>':''}</div></div>${ms.map(plPage).join('')}`}
+function plFecha(d){plIds=C().matches.filter(x=>x.date==d).sort(ord).map(x=>x.id);render()}
 function gen(){
   const c=C(),ids=c.teams.map(t=>t.id);
   const has=(a,b,l)=>c.matches.some(m=>m.leg==l&&((m.a==a&&m.b==b)||(m.a==b&&m.b==a)));
